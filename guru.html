@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex,nofollow">
+<title>Halaman Guru — LATIHAN PSAS KELAS 6 MI HUSNAYAIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/guru.css">
+</head>
+<body>
+<div id="g-login" class="login-box">
+  <h2 style="margin:0 0 4px">Halaman Guru</h2>
+  <p class="sub" style="color:var(--muted);margin:0 0 12px;font-size:14px">LATIHAN PSAS KELAS 6 MI HUSNAYAIN</p>
+  <form id="g-form"><label class="f" for="pin">PIN guru</label>
+  <input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" required>
+  <div id="g-msg" class="msg err" hidden></div><div style="height:14px"></div>
+  <button class="btn" type="submit">Masuk</button></form>
+  <p class="small" style="margin-top:14px"><a href="index.html">← Halaman siswa</a></p>
+</div>
+
+<div id="g-app" hidden>
+  <header class="g-head"><div class="g-wrap">
+    <div><h1 id="g-judul">—</h1><p id="g-sub">—</p></div>
+    <div style="display:flex;gap:8px;align-items:center"><select id="g-pk" title="Paket yang dilihat" style="padding:8px 10px;border-radius:10px;border:0;font-weight:700;max-width:190px"></select><button class="btn sm sec" id="g-ref">Muat ulang</button><button class="btn sm line" style="color:#fff;border-color:rgba(255,255,255,.5)" id="g-out">Keluar</button></div>
+  </div></header>
+  <div class="g-wrap">
+    <nav class="tabs" id="g-tabs">
+      <button data-t="paket" class="on">Paket</button><button data-t="pantau">Pemantauan</button><button data-t="rekap">Rekap Nilai</button><button data-t="analisis">Analisis Butir</button><button data-t="riwayat">Riwayat Siswa</button><button data-t="atur">Pengaturan</button>
+    </nav>
+    <section id="t-paket"></section>
+    <section id="t-pantau" hidden></section>
+    <section id="t-rekap" hidden></section>
+    <section id="t-analisis" hidden></section>
+    <section id="t-riwayat" hidden></section>
+    <section id="t-atur" hidden></section>
+  </div>
+</div>
+<div id="layer"></div>
+<script src="js/config.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/excel.js"></script>
+<script src="js/guru.js"></script>
+</body>
+</html>
