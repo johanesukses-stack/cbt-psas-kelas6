@@ -484,8 +484,8 @@
     S.token = '';
     $('#dn-nama').textContent = r.nama; $('#dn-kelas').textContent = 'Kelas ' + r.kelas;
     var nb = $('#dn-nilai-box');
-    if (typeof r.nilai === 'number') { nb.hidden = false; $('#dn-nilai').textContent = (Math.round(r.nilai * 10) / 10).toString().replace('.', ','); } else nb.hidden = true;
-    var dn = $('#dn-note'); if (dn) { if (r.uraian_belum > 0) { dn.hidden = false; dn.textContent = 'Nilai di atas masih sementara: ' + r.uraian_belum + ' soal uraian akan dinilai guru. Nilai akhirmu bisa naik setelah dinilai.'; } else dn.hidden = true; }
+    if (typeof r.nilai === 'number') { nb.hidden = false; $('#dn-nilai').textContent = (Math.round(r.nilai * 10) / 10).toString().replace('.', ','); var lb = $('#dn-nilai-label'); if (lb) lb.textContent = (r.uraian_belum > 0) ? 'Nilai sementara kamu' : 'Nilai kamu'; } else nb.hidden = true;
+    var dn = $('#dn-note'); if (dn) { if (r.uraian_belum > 0) { dn.hidden = false; dn.textContent = 'Nilai ini masih nilai sementara. ' + r.uraian_belum + ' soal uraian akan dinilai manual oleh guru, jadi nilai akhirmu bisa berubah setelah dinilai.'; } else dn.hidden = true; }
     var kv = [['Soal dijawab', r.dijawab + ' dari ' + S.soal.length]];
     if (r.durasi_menit) kv.push(['Waktu', Math.round(r.durasi_menit) + ' menit']);
     kv.push(['Dikirim', r.waktu || '-'], ['Kode bukti', r.kode]);
