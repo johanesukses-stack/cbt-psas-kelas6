@@ -178,9 +178,7 @@ textarea.uraian:focus{outline:2px solid var(--teal);outline-offset:1px}
 table.sum{width:100%;border-collapse:collapse;font-size:.94rem;margin:8px 0}
 table.sum th,table.sum td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left}
 table.sum th{background:var(--card2);width:46%}
-.codebox{width:100%;min-height:190px;border:1.5px solid var(--line);border-radius:12px;background:var(--card2);padding:.8rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;line-height:1.5;word-break:break-all;resize:vertical}
-.wa-callout{background:var(--amber-soft);border:1.5px solid var(--amber);border-radius:12px;padding:14px 16px;margin:16px 0}
-.wa-callout b{font-size:1.05rem}
+.note-box.send-fail{background:var(--red-soft);border:1.5px solid var(--red);color:var(--red)}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:.7rem 1.1rem;border-radius:999px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .foot{margin-top:22px;font-size:.8rem;color:var(--ink2);text-align:center}
@@ -241,7 +239,7 @@ table.sum th{background:var(--card2);width:46%}
       <li>Untuk soal PGK MCMA, ikuti petunjuk pada soalnya — ada soal yang meminta centang <b>tepat dua</b> pernyataan, ada pula yang meminta centang <b>semua</b> pernyataan yang benar.</li>
       <li>Untuk soal uraian, tuliskan jawabanmu dengan lengkap beserta langkah/cara mengerjakannya.</li>
       <li>Jangan menutup atau memuat ulang halaman selama ujian, karena jawaban yang belum terkumpul akan hilang.</li>
-      <li>Setelah selesai, hasilmu <b>terkirim otomatis ke guru</b> — kamu tidak perlu mengirim apa pun. Kamu tetap menerima <b>kode hasil</b> sebagai cadangan, simpan hanya bila guru memintanya.</li>
+      <li>Setelah selesai, hasilmu <b>terkirim otomatis ke guru</b> — kamu tidak perlu mengirim apa pun.</li>
     </ul>
     <p class="small muted">Skor pilihan ganda dan PGK langsung terhitung setelah kamu mengumpulkan. Skor uraian dinilai oleh guru, jadi nilai akhir diumumkan oleh guru.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
@@ -287,16 +285,7 @@ table.sum th{background:var(--card2);width:46%}
     <table class="sum" id="res-score"></table>
     <p class="small muted" id="res-uraian-note"></p>
     <div class="note-box" id="res-send-status" role="status">Sedang mengirim hasil ke guru…</div>
-    <div class="wa-callout">
-      <b>Kode hasil di bawah ini hanya cadangan.</b><br>
-      Hasilmu dikirim otomatis ke guru, jadi kamu tidak perlu mengirim apa pun. Simpan atau salin kode ini hanya bila guru memintanya.
-    </div>
-    <label for="res-code" style="font-weight:700;font-size:.9rem;display:block;margin-bottom:5px">Kode Hasil (Cadangan)</label>
-    <textarea class="codebox" id="res-code" readonly></textarea>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-      <button class="btn btn-primary" id="btn-copy" style="flex:1">Salin Kode Hasil</button>
-      <button class="btn btn-ghost" id="btn-download" style="flex:1">Unduh Hasil (.txt)</button>
-    </div>
+    <button class="btn btn-primary btn-block" id="btn-retry" style="display:none;margin-top:12px">Kirim Ulang ke Guru</button>
     <button class="btn btn-ghost btn-block" id="btn-again" style="margin-top:12px">Kembali ke Pilihan Mapel</button>
   </div>
 </section>
@@ -692,10 +681,16 @@ function buildCode(score, selesai){
 /* ---------- rekap otomatis ke guru (Apps Script Web App) ---------- */
 const REKAP_URL="https://script.google.com/macros/s/AKfycbyTa-O8A_2u1cLsXxHEzEvXw_oe77TDGRhNLsdoNdu6laUgEBMYr9UPt7ZFBmZMWS2zzg/exec";
 const REKAP_TOKEN="cbt-psas-husnayain-7f3k9";
+let lastKirim=null;
 function kirimOtomatis(code, subjName, selesai){
+  lastKirim={code:code, subjName:subjName, selesai:selesai};
   const st=$("#res-send-status");
+  const retry=$("#btn-retry");
+  if(st){ st.classList.remove("send-fail"); st.innerHTML="Sedang mengirim hasil ke guru…"; }
+  if(retry) retry.style.display="none";
   function gagal(){
-    if(st) st.innerHTML="<b>Pengiriman otomatis gagal</b> — mungkin internet terputus. Jangan khawatir, jawabanmu tetap terkumpul di halaman ini. Salin <b>kode hasil</b> di bawah dan serahkan ke guru agar nilaimu tetap direkap.";
+    if(st){ st.classList.add("send-fail"); st.innerHTML="<b>Pengiriman otomatis gagal</b> — kemungkinan internet terputus. <b>Jangan tutup halaman ini</b> sampai pengiriman berhasil. Periksa koneksi internetmu, lalu tekan tombol <b>Kirim Ulang ke Guru</b> di bawah."; }
+    if(retry) retry.style.display="";
   }
   if(!window.fetch){ gagal(); return; }
   try{
@@ -712,12 +707,14 @@ function kirimOtomatis(code, subjName, selesai){
         selesai:selesai.toISOString()
       })
     }).then(function(){
-      if(st) st.innerHTML="<b>Hasilmu sudah terkirim otomatis ke guru.</b> Kamu tidak perlu mengirim apa pun lagi — kode hasil di bawah hanya cadangan bila guru memintanya.";
+      if(st){ st.classList.remove("send-fail"); st.innerHTML="<b>Hasilmu sudah terkirim otomatis ke guru.</b> Kamu tidak perlu mengirim apa pun lagi."; }
+      if(retry) retry.style.display="none";
     }).catch(gagal);
   }catch(e){ gagal(); }
 }
-
-let lastDownloadText="";
+$("#btn-retry").addEventListener("click", function(){
+  if(lastKirim) kirimOtomatis(lastKirim.code, lastKirim.subjName, lastKirim.selesai);
+});
 function finishExam(){
   if(!exam||exam.finished) return;
   exam.finished=true;
@@ -748,31 +745,9 @@ function finishExam(){
   srows+="<tr><th><b>Total skor PG/PGK</b></th><td><span class='score-big'>"+score.total+"</span> dari "+objMax+"</td></tr>";
   $("#res-score").innerHTML=srows;
   const uraianMax=sub.total-objMax;
-  $("#res-uraian-note").textContent="Soal uraian ("+c.uraian+" soal, skor maks. "+uraianMax+") belum termasuk — jawaban uraianmu ikut terkirim dalam kode hasil dan akan dinilai oleh guru. Nilai akhir (dari skor maksimum "+sub.total+") diumumkan oleh guru.";
-  const ringkasan=
-    "RINGKASAN HASIL CBT PSAS KELAS 6\n"+
-    "Nama: "+student.nama+" | NISN: "+student.nisn+" | Kelas: "+student.kelas+"\n"+
-    "Mapel: "+subjName+" | Skor PG/PGK: "+score.total+" dari "+objMax+" (uraian menunggu penilaian guru)\n\n";
-  lastDownloadText=ringkasan+code;
-  $("#res-code").value=lastDownloadText;
+  $("#res-uraian-note").textContent="Soal uraian ("+c.uraian+" soal, skor maks. "+uraianMax+") belum termasuk — jawaban uraianmu ikut terkirim otomatis ke guru dan akan dinilai oleh guru. Nilai akhir (dari skor maksimum "+sub.total+") diumumkan oleh guru.";
   show("result");
 }
-$("#btn-copy").addEventListener("click", function(){
-  const ta=$("#res-code");
-  function done(){ toast("Kode hasil tersalin."); }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(ta.value).then(done, function(){ ta.select(); document.execCommand("copy"); done(); });
-  } else { ta.select(); document.execCommand("copy"); done(); }
-});
-$("#btn-download").addEventListener("click", function(){
-  const blob=new Blob([lastDownloadText], {type:"text/plain;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download="hasil-cbt-"+exam.subj+"-"+student.nisn+".txt";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url), 2000);
-});
 $("#btn-again").addEventListener("click", function(){ exam=null; renderMapel(); show("mapel"); });
 window.addEventListener("beforeunload", function(e){
   if(exam && !exam.finished){ e.preventDefault(); e.returnValue=""; }
