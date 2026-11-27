@@ -12,7 +12,7 @@
     ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'],
     ['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js', 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js']
   ];
-  var BRAND = [15, 118, 110], INK = [20, 32, 30], MUTED = [91, 107, 104], LINE = [217, 226, 224];
+  var BRAND = [29, 78, 137], INK = [16, 28, 46], MUTED = [90, 107, 132], LINE = [211, 220, 234];
   var C_OK = [21, 128, 61], C_WARN = [180, 83, 9], C_BAD = [185, 28, 28], C_NONE = [100, 116, 139];
   var WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 
