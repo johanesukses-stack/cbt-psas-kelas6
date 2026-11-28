@@ -15,6 +15,22 @@
   var modeWA = 'keduanya', linkCache = {}, TERKIRIM = {};
   try { TERKIRIM = JSON.parse(localStorage.getItem('g_wa_kirim') || '{}') || {}; } catch (e) { TERKIRIM = {}; }
 
+  /* Penanda "WA ortu sudah dibuka" disimpan juga di server (kolom wa_dibuka sheet Hasil)
+     agar tanda ✓ sama di semua perangkat. localStorage hanya cadangan lokal. */
+  function gabungTerkirimServer(Dx, migrasi) {
+    if (!Dx) return;
+    var server = {}, berubah = false;
+    function gab(pk, nisn, w) { w = Number(w) || 0; if (!w) return; var k = pk + '|' + nisn; server[k] = w; if (!TERKIRIM[k] || w > TERKIRIM[k]) { TERKIRIM[k] = w; berubah = true; } }
+    (Dx.hasil || []).forEach(function (h) { gab(Dx.pk, h.nisn, h.wa_dibuka); });
+    ((Dx.riwayat && Dx.riwayat.siswa) || []).forEach(function (s) { var m = s.wa_dibuka || {}; for (var pk in m) gab(pk, s.nisn, m[pk]); });
+    if (berubah) { try { localStorage.setItem('g_wa_kirim', JSON.stringify(TERKIRIM)); } catch (e) {} }
+    if (migrasi) { // penanda lama yang hanya ada di perangkat ini -> naikkan ke server
+      var kirim = [];
+      for (var k in TERKIRIM) if (!server[k]) { var p = k.split('|'); if (p.length === 2) kirim.push({ nisn: p[1], pk: p[0], waktu: TERKIRIM[k] }); }
+      if (kirim.length) api('guru_wa_tandai', { items: kirim }).catch(function () {});
+    }
+  }
+
   function api(action, data) {
     if (!C.API_URL) return Promise.reject(new Error('Alamat server belum diatur (js/config.js).'));
     var b = { action: action, pin: PIN }; for (var k in (data || {})) b[k] = data[k];
@@ -50,7 +66,7 @@
   function muat() {
     return api('guru', { pk: PK }).then(function (r) {
       if (!r.ok) throw new Error(r.error || 'Gagal.');
-      D = r; PK = r.pk || ''; $('#g-login').hidden = true; $('#g-app').hidden = false;
+      D = r; PK = r.pk || ''; gabungTerkirimServer(r, true); $('#g-login').hidden = true; $('#g-app').hidden = false;
       $('#g-judul').textContent = r.pengaturan.judul;
       $('#g-sub').textContent = r.kosong ? 'Belum ada paket' : [r.pengaturan.pk, r.pengaturan.mapel, r.pengaturan.paket, 'KKM ' + r.pengaturan.kkm].filter(Boolean).join(' · ');
       var sp = $('#g-pk'); sp.innerHTML = r.paket_list.map(function (p) { return '<option value="' + esc(p.pk) + '"' + (p.pk === PK ? ' selected' : '') + '>' + esc(p.pk) + (p.status === 'arsip' ? ' (arsip)' : '') + '</option>'; }).join('');
@@ -352,7 +368,12 @@
     return tpl.replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }).replace(/\n{3,}/g, '\n\n').trim();
   }
   function urlWA(wa, pesan) { return 'https://wa.me/' + wa + '?text=' + encodeURIComponent(pesan); }
-  function tandai(x, pk) { TERKIRIM[(pk || PK) + '|' + x.nisn] = Date.now(); try { localStorage.setItem('g_wa_kirim', JSON.stringify(TERKIRIM)); } catch (e) {} }
+  function tandai(x, pk) {
+    var p = pk || PK, w = Date.now();
+    TERKIRIM[p + '|' + x.nisn] = w;
+    try { localStorage.setItem('g_wa_kirim', JSON.stringify(TERKIRIM)); } catch (e) {}
+    api('guru_wa_tandai', { items: [{ nisn: x.nisn, pk: p, waktu: w }] }).catch(function () {});
+  }
 
   function setWA(x, w) { // perbarui salinan lokal
     x.wa = w;
@@ -458,7 +479,7 @@
   function ambilD(pk) { // data lengkap paket lain (soal, hasil, analisis), disimpan sementara
     if (pk === PK) return Promise.resolve(D);
     if (DPK[pk]) return Promise.resolve(DPK[pk]);
-    return api('guru', { pk: pk }).then(function (r) { if (!r.ok) throw new Error(r.error || 'Gagal memuat paket ' + pk); DPK[pk] = r; return r; });
+    return api('guru', { pk: pk }).then(function (r) { if (!r.ok) throw new Error(r.error || 'Gagal memuat paket ' + pk); DPK[pk] = r; gabungTerkirimServer(r, false); return r; });
   }
   function recDi(Dx, nisn) { return (Dx.hasil || []).filter(function (h) { return h.nisn === nisn; })[0]; }
   function pksDefault() { // satu paket per mapel: yang paling banyak sudah selesai
@@ -507,7 +528,12 @@
     L.push('', 'Mohon Ananda didampingi belajar di rumah. Terima kasih.');
     return L.join('\n');
   }
-  function tandaiGab(x, items) { items.forEach(function (it) { tandai(x, it.pk); }); }
+  function tandaiGab(x, items) {
+    var w = Date.now(), kirim = [];
+    items.forEach(function (it) { TERKIRIM[it.pk + '|' + x.nisn] = w; kirim.push({ nisn: x.nisn, pk: it.pk, waktu: w }); });
+    try { localStorage.setItem('g_wa_kirim', JSON.stringify(TERKIRIM)); } catch (e) {}
+    if (kirim.length) api('guru_wa_tandai', { items: kirim }).catch(function () {});
+  }
 
   /** Satu siswa: semua mapel terpilih -> satu pesan WhatsApp. */
   function kirimGab(x, pks, btn, selesai) {
