@@ -185,6 +185,50 @@
     };
   }
 
+  /* ---------- usulan skor uraian dari kata kunci ----------
+     Kolom kunci soal uraian berisi grup kata kunci: grup dipisah ";", alternatif
+     dalam satu grup dipisah "|". Satu alternatif yang cocok = grup terpenuhi;
+     alternatif yang sudah dipakai satu grup tidak dihitung lagi untuk grup lain
+     (agar grup "slot" yang isinya sama tetap butuh unsur yang berbeda).
+     Skor usulan = (grup cocok / total grup) x bobot, dibulatkan ke 0,5 terdekat.
+     Ini hanya usulan untuk mempercepat; guru tetap memfinalkan skor. */
+  function normTeks(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/−/g, '-')
+      .replace(/(\d),(\d)/g, '$1.$2')
+      .replace(/\{/g, ' ').replace(/\}/g, '')
+      .replace(/\s*([\/:=])\s*/g, '$1')
+      .replace(/\s*-\s*/g, '-')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function altCocok(teksNorm, altNorm) {
+    if (!altNorm) return false;
+    return new RegExp('(^|[^a-z0-9])' + escRe(altNorm) + '([^a-z0-9]|$)').test(teksNorm);
+  }
+  function usulanSkor(q, jawaban) {
+    var kunci = String(q.kunci || '').trim();
+    if (!kunci) return null;
+    var grup = kunci.split(';').map(function (g) {
+      return g.split('|').map(normTeks).filter(Boolean);
+    }).filter(function (g) { return g.length; });
+    if (!grup.length) return null;
+    var teks = normTeks(jawaban);
+    var terpakai = {}, cocok = 0, rincian = [];
+    grup.forEach(function (alts) {
+      var hit = '';
+      for (var i = 0; i < alts.length; i++) {
+        if (!terpakai[alts[i]] && altCocok(teks, alts[i])) { hit = alts[i]; break; }
+      }
+      if (hit) { terpakai[hit] = 1; cocok++; }
+      rincian.push({ cocok: !!hit, kata: hit, alts: alts });
+    });
+    var bobot = Number(q.bobot) || 0;
+    var skor = Math.round((cocok / grup.length * bobot) * 2) / 2;
+    skor = Math.max(0, Math.min(bobot, skor));
+    return { skor: skor, cocok: cocok, total: grup.length, rincian: rincian };
+  }
+
   /* ---------- penilaian uraian ---------- */
   function nilaiUraian(x, rec) {
     var items = (D.soal || []).filter(function (q) { return q.tipe === 'uraian'; });
@@ -197,15 +241,35 @@
       var ans = String((rec.jawaban || {})[q.no] || '');
       var sk = (rec.skor || {})[q.no];
       var cur = sk == null ? '' : Math.round(sk * q.bobot * 100) / 100;
+      var us = usulanSkor(q, ans);
+      var awal = cur !== '' ? cur : (us ? us.skor : '');
+      var usHtml = '';
+      if (us) {
+        var chips = us.rincian.map(function (r, gi) {
+          if (r.cocok) return '<span class="tag ok">✓ ' + esc(r.kata) + '</span>';
+          var sama = gi > 0 && us.rincian[gi - 1].alts.join('|') === r.alts.join('|');
+          return '<span class="tag" style="background:#e5e7eb;color:#6b7280">✗ ' + esc(sama ? 'unsur lain sejenis' : r.alts.join(' / ')) + '</span>';
+        }).join(' ');
+        usHtml = '<div class="box" style="background:var(--bg);margin:0 0 8px"><p class="small" style="margin:0 0 4px"><b>Usulan sistem: ' + num(us.skor) + ' dari ' + q.bobot + '</b> (kata kunci cocok ' + us.cocok + ' dari ' + us.total + ') — usulan saja, <b>bukan nilai final</b>. Periksa jawaban siswa, lalu tetapkan skor sendiri.</p><p style="margin:0;line-height:2.1">' + chips + '</p></div>';
+      }
       h += '<div class="box" style="margin:0 0 12px"><h3 style="margin:0 0 6px">Soal ' + q.no + ' <span class="small">(skor maks ' + q.bobot + ')</span></h3>' +
         '<p style="margin:0 0 8px">' + fmt(q.soal) + '</p>' +
         '<p class="small" style="margin:0 0 2px"><b>Jawaban siswa:</b></p><div class="box" style="background:var(--bg);margin:0 0 8px">' + (ans ? fmt(ans) : '<em>(kosong)</em>') + '</div>' +
         (q.pembahasan ? '<p class="small" style="margin:0 0 8px"><b>Pedoman:</b> ' + fmt(q.pembahasan) + '</p>' : '') +
-        '<label class="small">Skor (0–' + q.bobot + ') <input type="number" class="inp" style="width:110px;display:inline-block;padding:8px 10px" min="0" max="' + q.bobot + '" step="0.5" data-uskor="' + q.no + '" value="' + cur + '" placeholder="' + (sk == null ? 'belum dinilai' : '') + '"></label></div>';
+        usHtml +
+        '<label class="small">Skor (0–' + q.bobot + ') <input type="number" class="inp" style="width:110px;display:inline-block;padding:8px 10px" min="0" max="' + q.bobot + '" step="0.5" data-uskor="' + q.no + '" value="' + awal + '" placeholder="' + (sk == null ? 'belum dinilai' : '') + '"></label>' +
+        (us ? ' <button type="button" class="btn sm line" data-pakai="' + q.no + '" data-nilai="' + us.skor + '" hidden>Pakai usulan (' + num(us.skor) + ')</button>' : '') + '</div>';
     });
     h += '<label class="small">Dinilai oleh <input class="inp" id="u-oleh" style="width:220px;display:inline-block;padding:8px 10px" value="' + esc(nama0) + '" placeholder="Nama guru"></label>' +
       '<div style="height:12px"></div><button class="btn" id="u-simpan">Simpan Skor Uraian</button> <button class="btn line" id="u-tutup">Tutup</button>';
     var d = modal(h);
+    $$('[data-pakai]', d).forEach(function (b) {
+      var inp = $('[data-uskor="' + b.dataset.pakai + '"]', d);
+      if (!inp) return;
+      var cek = function () { b.hidden = (inp.value !== '' && Number(inp.value) === Number(b.dataset.nilai)); };
+      inp.addEventListener('input', cek); cek();
+      b.onclick = function () { inp.value = b.dataset.nilai; cek(); };
+    });
     $('#u-tutup', d).onclick = tutupModal;
     $('#u-simpan', d).onclick = function () {
       var skor = {}, ada = false, salah = '';
