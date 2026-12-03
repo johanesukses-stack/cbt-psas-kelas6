@@ -1,5 +1,5 @@
 body{background:var(--bg)}
-.g-wrap{max-width:1100px;margin:0 auto;padding:0 14px 40px}
+.g-wrap{max-width:1440px;margin:0 auto;padding:0 14px 40px}
 .g-head{background:linear-gradient(160deg,var(--brand-d),var(--brand));color:#fff;padding:18px 0}
 .g-head .g-wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:0}
 .g-head h1{margin:0;font-size:19px}.g-head p{margin:2px 0 0;font-size:13px;opacity:.9}
@@ -34,3 +34,5 @@ h2.g{font-size:17px;margin:18px 0 8px}
 
 .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
 .modal{background:var(--card);color:var(--ink);border-radius:14px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+
+.tw td .btn{margin:2px 1px}
