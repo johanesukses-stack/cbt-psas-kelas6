@@ -358,7 +358,7 @@
     var v = { nama: x.nama, kelas: x.kelas, nilai: num(nilai), ket: nilai >= P.kkm ? 'Tuntas' : 'Belum tuntas, KKM ' + P.kkm, judul: P.judul, paket: P.paket || P.pk, link_hasil: links.hasil || '', link_peta: links.peta || '' };
     var tpl = String(P.pesan_wa || '').replace(/\\n/g, '\n');
     if (!tpl) {
-      var L = ["Assalamu'alaikum Bapak/Ibu, wali murid dari *{nama}* (kelas {kelas}).", '', 'Berikut hasil {judul}', '{paket}', 'Nilai: *{nilai}* ({ket})'];
+      var L = ["Assalamu'alaikum Bapak/Ibu, wali murid dari *{nama}* (kelas {kelas}).", '', 'Berikut hasil {judul}', '*{paket}*', 'Nilai: *{nilai}* ({ket})'];
       if (links.hasil) L.push('', '📄 PDF jawaban & pembahasan:', '{link_hasil}');
       if (links.peta) L.push('', '🧭 Peta Belajar (materi yang sudah kuat dan yang perlu diperkuat):', '{link_peta}');
       if (rec && rec.uraian_belum > 0) L.push('', 'Catatan: nilai di atas masih sementara karena soal uraian belum dinilai guru.');
